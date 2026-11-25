@@ -34,7 +34,7 @@ async def get_current_token_payload(
             headers={"WWW-Authenticate": "Bearer"},
         ) from None
 
-    
+
 def get_authenticated_identity(payload: dict) -> tuple[UUID, UUID]:
     try:
         user_id = UUID(payload["sub"])
@@ -47,6 +47,7 @@ def get_authenticated_identity(payload: dict) -> tuple[UUID, UUID]:
         ) from None
 
     return user_id, organization_id
+
 
 async def get_current_user(
     payload: dict = Depends(get_current_token_payload),
@@ -93,13 +94,16 @@ async def get_current_user(
         email=user.email,
         full_name=user.full_name,
         organization_role=membership.role,
+        role_id=str(membership.role_id) if membership.role_id else None,
     )
+
 
 async def get_current_tenant(
     current_user: AuthenticatedUser = Depends(get_current_user),
 ) -> TenantContext:
     return TenantContext(
         user_id=UUID(current_user.user_id),
+        role_id=UUID(current_user.role_id) if current_user.role_id else None,
         organization_id=UUID(current_user.organization_id),
         organization_role=current_user.organization_role,
     )

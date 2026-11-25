@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
@@ -36,12 +35,11 @@ class AgentConfigurationService:
             if employee is None:
                 raise LookupError("AI employee not found.")
 
-            latest_version = await self.repository.get_latest_version(
-                ai_employee_id
-            )
+            latest_version = await self.repository.get_latest_version(ai_employee_id)
 
             configuration = await self.repository.create(
                 ai_employee_id=ai_employee_id,
+                created_by=tenant_context.user_id,
                 version=latest_version + 1,
                 instructions=instructions,
                 llm_provider=llm_provider,
@@ -58,9 +56,7 @@ class AgentConfigurationService:
 
         except IntegrityError:
             await self.session.rollback()
-            raise ValueError(
-                "Configuration version conflict. Please retry."
-            ) from None
+            raise ValueError("Configuration version conflict. Please retry.") from None
 
         except Exception:
             await self.session.rollback()
@@ -120,19 +116,13 @@ class AgentConfigurationService:
             await self.session.refresh(configuration)
 
             if configuration.is_active:
-                raise ValueError(
-                    "An active configuration cannot be reviewed again."
-                )
+                raise ValueError("An active configuration cannot be reviewed again.")
 
             if configuration.approval_status != "pending":
-                raise ValueError(
-                    "Only pending configurations can be reviewed."
-                )
+                raise ValueError("Only pending configurations can be reviewed.")
 
             if approval_status not in {"approved", "rejected"}:
-                raise ValueError(
-                    "Invalid configuration approval status."
-                )
+                raise ValueError("Invalid configuration approval status.")
 
             configuration.approval_status = approval_status
 
@@ -170,9 +160,7 @@ class AgentConfigurationService:
             await self.session.refresh(configuration)
 
             if configuration.approval_status != "approved":
-                raise ValueError(
-                    "Only approved configurations can be activated."
-                )
+                raise ValueError("Only approved configurations can be activated.")
 
             if configuration.is_active:
                 return configuration
@@ -195,8 +183,7 @@ class AgentConfigurationService:
         except IntegrityError:
             await self.session.rollback()
             raise ValueError(
-                "Another configuration version is already active. "
-                "Please retry."
+                "Another configuration version is already active. Please retry."
             ) from None
 
         except Exception:

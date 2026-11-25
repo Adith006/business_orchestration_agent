@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from sqlalchemy import select
@@ -90,3 +89,27 @@ class RBACRepository:
                 )
 
         await self.session.flush()
+
+    async def has_permission(
+        self,
+        organization_id: UUID,
+        role_id: UUID,
+        permission_key: str,
+    ) -> bool:
+        result = await self.session.execute(
+            select(Permission.id)
+            .join(
+                RolePermission,
+                RolePermission.permission_id == Permission.id,
+            )
+            .join(
+                OrganizationRole,
+                OrganizationRole.id == RolePermission.role_id,
+            )
+            .where(
+                OrganizationRole.id == role_id,
+                OrganizationRole.organization_id == organization_id,
+                Permission.key == permission_key,
+            )
+        )
+        return result.scalar_one_or_none() is not None

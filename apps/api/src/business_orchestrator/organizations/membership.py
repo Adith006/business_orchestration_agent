@@ -1,10 +1,10 @@
-
 import uuid
 from datetime import datetime
 
 from sqlalchemy import (
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     String,
     UniqueConstraint,
     func,
@@ -22,6 +22,20 @@ class OrganizationMembership(Base):
             "organization_id",
             "user_id",
             name="uq_organization_membership",
+        ),
+        UniqueConstraint(
+            "organization_id",
+            "id",
+            name="uq_organization_memberships_org_id",
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "role_id"],
+            [
+                "organization_roles.organization_id",
+                "organization_roles.id",
+            ],
+            name="fk_organization_memberships_org_role",
+            ondelete="RESTRICT",
         ),
     )
 
@@ -44,7 +58,6 @@ class OrganizationMembership(Base):
     )
     role_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("organization_roles.id", ondelete="RESTRICT"),
         nullable=True,
         index=True,
     )

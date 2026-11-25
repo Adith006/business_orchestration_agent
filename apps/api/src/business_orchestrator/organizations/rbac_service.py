@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -43,9 +42,7 @@ class OrganizationRBACService:
                 is_system=True,
             )
 
-        owner_permission_ids = [
-            permission.id for permission in permissions.values()
-        ]
+        owner_permission_ids = [permission.id for permission in permissions.values()]
 
         member_permission_ids = [
             permissions["agent.read"].id,
@@ -64,3 +61,15 @@ class OrganizationRBACService:
         await self.session.flush()
 
         return owner_role.id, member_role.id
+
+    async def has_permission(
+        self,
+        organization_id: UUID,
+        role_id: UUID,
+        permission_key: str,
+    ) -> bool:
+        return await self.repository.has_permission(
+            organization_id=organization_id,
+            role_id=role_id,
+            permission_key=permission_key,
+        )

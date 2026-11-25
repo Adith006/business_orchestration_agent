@@ -1,4 +1,3 @@
-
 import uuid
 from datetime import datetime
 
@@ -7,8 +6,10 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Integer,
     String,
+    Text,
     UniqueConstraint,
     func,
 )
@@ -26,6 +27,11 @@ class ApprovalPolicy(Base):
             "operation",
             "risk_level",
             name="uq_approval_policies_org_operation_risk",
+        ),
+        UniqueConstraint(
+            "organization_id",
+            "id",
+            name="uq_approval_policies_org_id",
         ),
         CheckConstraint(
             "required_approvals >= 1",
@@ -100,6 +106,33 @@ class ApprovalPolicyApprover(Base):
             "user_id",
             name="uq_approval_policy_approvers_policy_user",
         ),
+        ForeignKeyConstraint(
+            ["organization_id", "policy_id"],
+            [
+                "approval_policies.organization_id",
+                "approval_policies.id",
+            ],
+            name="fk_approval_policy_approvers_org_policy",
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "role_id"],
+            [
+                "organization_roles.organization_id",
+                "organization_roles.id",
+            ],
+            name="fk_approval_policy_approvers_org_role",
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "user_id"],
+            [
+                "organization_memberships.organization_id",
+                "organization_memberships.user_id",
+            ],
+            name="fk_approval_policy_approvers_org_membership",
+            ondelete="CASCADE",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -107,9 +140,13 @@ class ApprovalPolicyApprover(Base):
         primary_key=True,
         default=uuid.uuid4,
     )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=False,
+        index=True,
+    )
     policy_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("approval_policies.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
@@ -119,11 +156,92 @@ class ApprovalPolicyApprover(Base):
     )
     role_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("organization_roles.id", ondelete="CASCADE"),
         nullable=True,
     )
     user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("users.id", ondelete="CASCADE"),
         nullable=True,
+    )
+
+
+class ApprovalDecision(Base):
+    __tablename__ = "approval_decisions"
+    __table_args__ = (
+        CheckConstraint(
+            "decision IN ('approved', 'rejected')",
+            name="ck_approval_decisions_valid_decision",
+        ),
+        UniqueConstraint(
+            "configuration_id",
+            "approver_id",
+            name="uq_approval_decisions_configuration_approver",
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "ai_employee_id"],
+            ["ai_employees.organization_id", "ai_employees.id"],
+            name="fk_approval_decisions_org_employee",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["ai_employee_id", "configuration_id"],
+            ["agent_configurations.ai_employee_id", "agent_configurations.id"],
+            name="fk_approval_decisions_employee_configuration",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "policy_id"],
+            ["approval_policies.organization_id", "approval_policies.id"],
+            name="fk_approval_decisions_org_policy",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "approver_id"],
+            ["organization_memberships.organization_id", "organization_memberships.user_id"],
+            name="fk_approval_decisions_org_approver",
+            ondelete="RESTRICT",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=False,
+        index=True,
+    )
+    ai_employee_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=False,
+        index=True,
+    )
+    configuration_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=False,
+        index=True,
+    )
+    policy_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=False,
+        index=True,
+    )
+    approver_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        nullable=False,
+        index=True,
+    )
+    decision: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+    )
+    comments: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+    decided_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
     )

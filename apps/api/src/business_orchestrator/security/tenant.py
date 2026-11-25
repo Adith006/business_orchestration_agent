@@ -9,3 +9,4 @@ class TenantContext(BaseModel):
     user_id: UUID
     organization_id: UUID
     organization_role: str
+    role_id: UUID | None = None

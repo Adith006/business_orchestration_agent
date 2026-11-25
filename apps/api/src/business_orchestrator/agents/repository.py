@@ -1,4 +1,3 @@
-
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -15,6 +14,7 @@ class AgentConfigurationRepository:
     async def create(
         self,
         ai_employee_id: UUID,
+        created_by: UUID,
         version: int,
         instructions: str,
         llm_provider: str,
@@ -25,6 +25,7 @@ class AgentConfigurationRepository:
     ) -> AgentConfiguration:
         configuration = AgentConfiguration(
             ai_employee_id=ai_employee_id,
+            created_by=created_by,
             version=version,
             instructions=instructions,
             llm_provider=llm_provider,
@@ -108,16 +109,16 @@ class AgentConfigurationRepository:
         return result.scalar_one_or_none()
 
     async def lock_employee(
-    self,
-    ai_employee_id: UUID,
-    organization_id: UUID,
-) -> AIEmployee | None:
+        self,
+        ai_employee_id: UUID,
+        organization_id: UUID,
+    ) -> AIEmployee | None:
         result = await self.session.execute(
             select(AIEmployee)
             .where(
                 AIEmployee.id == ai_employee_id,
                 AIEmployee.organization_id == organization_id,
-                )
-                .with_for_update()
-                )
+            )
+            .with_for_update()
+        )
         return result.scalar_one_or_none()

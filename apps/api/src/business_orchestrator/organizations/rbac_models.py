@@ -1,4 +1,3 @@
-
 import uuid
 from datetime import datetime
 
@@ -24,6 +23,11 @@ class OrganizationRole(Base):
             "organization_id",
             "name",
             name="uq_organization_roles_org_name",
+        ),
+        UniqueConstraint(
+            "organization_id",
+            "id",
+            name="uq_organization_roles_org_id",
         ),
     )
 

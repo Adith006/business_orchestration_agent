@@ -15,11 +15,13 @@ class MembershipRepository:
         user_id: UUID,
         organization_id: UUID,
         role: str = "member",
+        role_id: UUID | None = None,
     ) -> OrganizationMembership:
         membership = OrganizationMembership(
             user_id=user_id,
             organization_id=organization_id,
             role=role,
+            role_id=role_id,
         )
         self.session.add(membership)
         await self.session.flush()

@@ -1,4 +1,3 @@
-
 import uuid
 from datetime import datetime
 
@@ -30,6 +29,11 @@ class AgentConfiguration(Base):
             "version",
             name="uq_agent_configurations_employee_version",
         ),
+        UniqueConstraint(
+            "ai_employee_id",
+            "id",
+            name="uq_agent_configurations_employee_id",
+        ),
         CheckConstraint(
             "version > 0",
             name="ck_agent_configurations_positive_version",
@@ -56,6 +60,13 @@ class AgentConfiguration(Base):
         UUID(as_uuid=True),
         ForeignKey("ai_employees.id", ondelete="CASCADE"),
         nullable=False,
+        index=True,
+    )
+
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", name="fk_agent_configurations_created_by_user", ondelete="RESTRICT"),
+        nullable=True,
         index=True,
     )
 

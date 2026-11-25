@@ -17,6 +17,11 @@ class AIEmployee(Base):
             "name",
             name="uq_ai_employees_organization_name",
         ),
+        UniqueConstraint(
+            "organization_id",
+            "id",
+            name="uq_ai_employees_org_id",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
